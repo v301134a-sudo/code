@@ -87,34 +87,75 @@ int isInsideMap(const Map *map, int x, int y) {
     } 
 }
 
-int moveHead(Map *map, Position *head, int dx, int dy) {
+//int moveHead(Map *map, Position *head, int dx, int dy) {
 
-    int newX = head->x + dx;
-    int newY = head->y + dy;
+    //int newX = head->x + dx;
+    //int newY = head->y + dy;
     
-    if (isInsideMap(map,newX,newY) == 0) {
-        return 0;
-    }
+    //if (isInsideMap(map,newX,newY) == 0) {
+        //return 0;
+    //}
 
     // Step 1: Clear the old head position
-    map->cells[head->y*map->width+ head->x] = '.';
+    //map->cells[head->y*map->width+ head->x] = '.';
 
 
     // Step 2: Update head.x and head.y
     // Hint: head->x += dx;
-    head->x += dx;
-    head->y += dy;
+    //head->x += dx;
+    //head->y += dy;
 
 
     // Step 3: Place the head at the new position
-    map->cells[head->y*map->width+ head->x] = 'O';
+    //map->cells[head->y*map->width+ head->x] = 'O';
     
-    return 1;
+    //return 1;
+//}
+
+typedef struct {
+    Position *body;
+    int length;
+} Snake;
+
+void drawSnake(Map *map, const Snake *snake) {
+
+    // Step 1: Visit every snake segment
+    // Step 2: Get each segment's x and y
+
+    // Step 3: Draw the head as 'O'
+    //         and the body as 'o'
+    for (int i=0; i<snake->length; i++) {
+
+        if (i == 0) {
+            // Draw 'O'
+            map->cells[snake->body[i].y* map->width + snake->body[i].x]='O';
+        }
+
+        else {
+            // Draw 'o'
+            map->cells[snake->body[i].y* map->width + snake->body[i].x]='o';
+        }
+    
+    }
+
+    
 }
 
+void moveSnake(Snake *snake, int dx, int dy) {
 
+    // Step 1: Move body segments from tail to head
+    for (int i = (snake->length-1); i > 0; i--) {
 
-void destroyMap(Map *map) {
+        snake->body[i] = snake->body[i-1];
+
+    }
+
+    // Step 2: Move the head
+    snake->body[0].x += dx;
+    snake->body[0].y += dy;
+}
+
+void destroyMap(Map *map,Snake*snake) {
 
     // Step 1: Free allocated memory
     free(map->cells);
@@ -123,39 +164,80 @@ void destroyMap(Map *map) {
     // Step 2: Set cells to NULL
     map->cells=NULL;
 
+    free(snake->body);
+    snake->body = NULL;
+
 }
 
 
 int main() {
     Map map;
-    Position head;
+    //Position head;
 
     if (createMap(&map, 12, 8) == 0) {
         printf("Memory allocation failed!\n");
         return 1;
     }
 
-    head.x = 5;
-    head.y = 3;
+    Snake snake;
+
+    snake.length = 3;
+
+    snake.body = malloc(map.width * map.height * sizeof(Position));
+
+    if (snake.body == NULL) {
+        destroyMap(&map,&snake);
+        printf("Snake allocation failed!\n");
+        return 1;
+    }
+
+    // Step 1: Set the head position to (5, 3)
+    snake.body[0].x = 5;
+    snake.body[0].y = 3;
+
+    // Step 2: Set the first body segment to (4, 3)
+    snake.body[1].x = 4;
+    snake.body[1].y = 3;
+
+    // Step 3: Set the second body segment to (3, 3)
+    snake.body[2].x = 3;
+    snake.body[2].y = 3;
+
+    //head.x = 5;
+    //head.y = 3;
 
     // Step 1: Place the snake head at its initial position
-    map.cells[head.y*map.width+ head.x] = 'O';
+    //map.cells[head.y*map.width+ head.x] = 'O';
 
     // Step 2: Print the initial map
-    printMap(&map);
+    //printMap(&map);
 
-    printf("\nAfter moving right:\n");
+    //printf("\nAfter moving right:\n");
 
     // Step 3: Clear the old head position
     // Step 4: Move the head one cell to the right
     // Step 5: Place the head at its new position
-    moveHead(&map, &head, 1, 0);
+    //moveHead(&map, &head, 1, 0);
     
-
-    // Step 6: Print the updated map
+    // Show the initial snake
+    drawSnake(&map, &snake);
     printMap(&map);
 
-    destroyMap(&map);
+    printf("\nAfter moving right:\n");
+
+    // Step 1: Move the entire snake to the right
+    moveSnake(&snake, 1, 0);
+
+    // Step 2: Clear the old map
+    initMap(&map);
+
+    // Step 3: Draw the snake at its new position
+    drawSnake(&map, &snake);
+
+    // Step 4: Print the updated map
+    printMap(&map);
+
+    destroyMap(&map,&snake);
 
 
     return 0;
