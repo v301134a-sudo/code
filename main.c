@@ -142,6 +142,16 @@ int moveSnake(const Map *map, Snake *snake, int dx, int dy) {
     return 1;
 }
 
+int isSelfCollision(const Snake *snake) {
+
+    for (int i = 1; i < snake->length; i++) {
+
+        if ((snake->body[0].x == snake->body[i].x) && (snake->body[0].y== snake->body[i].y)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void destroyMap(Map *map,Snake*snake) {
 
@@ -212,6 +222,9 @@ int main() {
     int dx = 1;
     int dy = 0;
 
+    //test isSelfCollision
+    printf("Self collision: %d\n", isSelfCollision(&snake));
+   
     while (gameRunning) {
 
         // Step 1: Read direction
