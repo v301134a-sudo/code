@@ -87,30 +87,7 @@ int isInsideMap(const Map *map, int x, int y) {
     } 
 }
 
-//int moveHead(Map *map, Position *head, int dx, int dy) {
 
-    //int newX = head->x + dx;
-    //int newY = head->y + dy;
-    
-    //if (isInsideMap(map,newX,newY) == 0) {
-        //return 0;
-    //}
-
-    // Step 1: Clear the old head position
-    //map->cells[head->y*map->width+ head->x] = '.';
-
-
-    // Step 2: Update head.x and head.y
-    // Hint: head->x += dx;
-    //head->x += dx;
-    //head->y += dy;
-
-
-    // Step 3: Place the head at the new position
-    //map->cells[head->y*map->width+ head->x] = 'O';
-    
-    //return 1;
-//}
 
 typedef struct {
     Position *body;
@@ -141,19 +118,30 @@ void drawSnake(Map *map, const Snake *snake) {
     
 }
 
-void moveSnake(Snake *snake, int dx, int dy) {
 
-    // Step 1: Move body segments from tail to head
-    for (int i = (snake->length-1); i > 0; i--) {
+int moveSnake(const Map *map, Snake *snake, int dx, int dy) {
 
-        snake->body[i] = snake->body[i-1];
+    int newX = snake->body[0].x+dx;
+    int newY = snake->body[0].y+dy;
 
+    // Step 1: Check wall collision
+    if (isInsideMap(map, newX, newY)==0) {
+        return 0;
     }
 
-    // Step 2: Move the head
-    snake->body[0].x += dx;
-    snake->body[0].y += dy;
+    // Step 2: Move body segments
+    for (int i = snake->length -1; i>0; i--) {
+        snake->body[i] = snake->body[i -1];
+    }
+
+    // Step 3: Move the head
+    snake->body[0].x = newX;
+    snake->body[0].y = newY;
+
+    // Step 4: Return success
+    return 1;
 }
+
 
 void destroyMap(Map *map,Snake*snake) {
 
@@ -172,7 +160,9 @@ void destroyMap(Map *map,Snake*snake) {
 
 int main() {
     Map map;
-    //Position head;
+
+
+
 
     if (createMap(&map, 12, 8) == 0) {
         printf("Memory allocation failed!\n");
@@ -203,39 +193,100 @@ int main() {
     snake.body[2].x = 3;
     snake.body[2].y = 3;
 
-    //head.x = 5;
-    //head.y = 3;
 
-    // Step 1: Place the snake head at its initial position
-    //map.cells[head.y*map.width+ head.x] = 'O';
-
-    // Step 2: Print the initial map
-    //printMap(&map);
-
-    //printf("\nAfter moving right:\n");
-
-    // Step 3: Clear the old head position
-    // Step 4: Move the head one cell to the right
-    // Step 5: Place the head at its new position
-    //moveHead(&map, &head, 1, 0);
     
     // Show the initial snake
-    drawSnake(&map, &snake);
-    printMap(&map);
-
-    printf("\nAfter moving right:\n");
-
-    // Step 1: Move the entire snake to the right
-    moveSnake(&snake, 1, 0);
-
-    // Step 2: Clear the old map
     initMap(&map);
-
-    // Step 3: Draw the snake at its new position
     drawSnake(&map, &snake);
-
-    // Step 4: Print the updated map
     printMap(&map);
+
+
+
+    
+
+    
+    
+
+    int gameRunning = 1;
+
+    int dx = 1;
+    int dy = 0;
+
+    while (gameRunning) {
+
+        // Step 1: Read direction
+        char direction;
+
+        printf("Enter direction (w/a/s/d): ");
+        
+        if (scanf(" %c", &direction) != 1) {
+            break;
+        }
+
+
+        // Step 2: Convert direction to dx, dy
+        int newDx = dx;
+        int newDy = dy;
+
+
+        // Step 3: Move the snake
+
+        switch (direction) {
+            case 'w':
+                newDx = 0;
+                newDy = -1;
+                break;
+
+           case 's':
+                newDx = 0;
+                newDy = 1;
+                break;
+
+            case 'a':
+                newDx =-1;
+                newDy =0;
+                break;
+
+            case 'd':
+                newDx =1;
+                newDy = 0;
+                break;
+
+            default:
+                printf("Invalid direction!\n");
+                continue;
+
+
+        }
+                
+       if ((dx + newDx) == 0 && (dy + newDy)== 0) {
+            printf("Cannot reverse direction!\n");
+            continue;
+        }
+
+        dx = newDx;
+        dy = newDy;
+
+        // Step 4: If collision occurs, set gameRunning to 0
+        int result = moveSnake(&map, &snake, dx, dy);
+
+        if (result == 0) {
+            printf("Game Over! You hit the wall.\n");
+            gameRunning = 0;
+        } 
+    
+        
+
+        // Step 5: Otherwise, redraw and print the map
+        else {
+            initMap(&map);
+            drawSnake(&map, &snake);
+            printMap(&map);
+        }
+
+    }
+
+
 
     destroyMap(&map,&snake);
 
