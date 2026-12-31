@@ -1,6 +1,6 @@
-
-#include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+#include <stdio.h>
 
 typedef struct {
     int height;
@@ -87,8 +87,6 @@ int isInsideMap(const Map *map, int x, int y) {
     } 
 }
 
-
-
 typedef struct {
     Position *body;
     int length;
@@ -115,9 +113,12 @@ void drawSnake(Map *map, const Snake *snake) {
     
     }
 
-    
 }
 
+void drawFood(Map *map, const Position *food) {
+    map->cells[food->y*map->width +food->x] = '*';
+
+}
 
 int moveSnake(const Map *map, Snake *snake, int dx, int dy) {
 
@@ -153,6 +154,19 @@ int isSelfCollision(const Snake *snake) {
     return 0;
 }
 
+int isOnSnake(const Snake *snake, int x, int y) {
+
+    for (int i = 0; i < snake->length; i++) {
+
+        if ((x == snake->body[i].x) && (y== snake->body[i].y)) {
+            
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 void destroyMap(Map *map,Snake*snake) {
 
     // Step 1: Free allocated memory
@@ -172,12 +186,12 @@ int main() {
     Map map;
 
 
-
-
     if (createMap(&map, 12, 8) == 0) {
         printf("Memory allocation failed!\n");
         return 1;
     }
+
+    srand((unsigned int)time(NULL));
 
     Snake snake;
 
@@ -191,30 +205,44 @@ int main() {
         return 1;
     }
 
-    // Step 1: Set the head position to (5, 3)
     snake.body[0].x = 5;
     snake.body[0].y = 3;
+    
 
-    // Step 2: Set the first body segment to (4, 3)
     snake.body[1].x = 4;
     snake.body[1].y = 3;
 
-    // Step 3: Set the second body segment to (3, 3)
+
     snake.body[2].x = 3;
     snake.body[2].y = 3;
 
 
-    
+
+
+    Position food;
+
+    do {
+
+        food.x = rand() % map.width;
+        food.y = rand() % map.height;
+
+    } while (isOnSnake(&snake, food.x, food.y)== 1);
+
+    printf("Food position: (%d, %d)\n", food.x, food.y);
+
+
     // Show the initial snake
     initMap(&map);
     drawSnake(&map, &snake);
+    drawFood(&map, &food);
+    
     printMap(&map);
 
 
 
-    
 
-    
+
+
     
 
     int gameRunning = 1;
@@ -222,8 +250,7 @@ int main() {
     int dx = 1;
     int dy = 0;
 
-    //test isSelfCollision
-    printf("Self collision: %d\n", isSelfCollision(&snake));
+
    
     while (gameRunning) {
 
@@ -284,18 +311,35 @@ int main() {
         int result = moveSnake(&map, &snake, dx, dy);
 
         if (result == 0) {
+            // Wall collision
             printf("Game Over! You hit the wall.\n");
             gameRunning = 0;
-        } 
-    
         
+        }
 
-        // Step 5: Otherwise, redraw and print the map
+        else if (isSelfCollision(&snake)==1) {
+            // Self collision
+            printf("Game Over! You hit yourself.\n");
+            gameRunning = 0;
+            
+        }
+        
         else {
+            // Step 1: Check if the snake eats food
+            if ((snake.body[0].x ==food.x) &&(snake.body[0].y == food.y)) {
+                printf("Food eaten!\n");
+
+            }
+
+    
+            // Step 2: Redraw the map
             initMap(&map);
             drawSnake(&map, &snake);
+            drawFood(&map, &food);
+    
             printMap(&map);
         }
+
 
     }
 
