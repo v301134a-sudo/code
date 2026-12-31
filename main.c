@@ -1,3 +1,4 @@
+#include <linux/limits.h>
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>
@@ -179,15 +180,28 @@ int isOnSnake(const Snake *snake, int x, int y) {
     return 0;
 }
 
-int generateFood(const Map *map, const Snake *snake, Position *food) {
+int isOnObstacle(const Position *obstacles, int count, int x, int y) {
 
-    if (snake->length < (map->height*map->width)) {
+    for (int i = 0; i < count; i++) {
+
+        if ((x == obstacles[i].x) && (y == obstacles[i].y)) {
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int generateFood(const Map *map, const Snake *snake, Position *food, const Position *obstacle, int count) {
+
+    if (snake->length < (map->height*map->width - count)) {
     
         do {
             food->x = rand() % map->width;
             food->y = rand() % map->height;
 
-        } while (isOnSnake(snake, food->x, food->y) == 1);
+        } while (isOnSnake(snake, food->x, food->y) == 1 || isOnObstacle(obstacle, count, food->x, food->y));
 
     return 1;
     }
@@ -198,6 +212,28 @@ int generateFood(const Map *map, const Snake *snake, Position *food) {
     }
 
 
+}
+
+int generateObstacles(const Map *map, const Snake *snake, const Position *food, Position *obstacles, int count) {
+
+    if (count > (map->height* map->width - snake->length -1)) {
+
+        return 0;
+    }
+
+    for (int i = 0; i < count; i++) {
+
+        do {
+
+            obstacles[i].x = rand() % map->width;
+            obstacles[i].y = rand() % map->height;
+
+        } while (isOnObstacle(obstacles, i, obstacles[i].x, obstacles[i].y)== 1 
+        || isOnSnake(snake, obstacles[i].x, obstacles[i].y)==1 || (obstacles[i].x == food->x && obstacles[i].y == food->y));
+
+    }
+
+    return 1;
 }
 
 void destroyMap(Map *map,Snake*snake) {
@@ -251,23 +287,25 @@ int main() {
 
 
     Position obstacles[3];
-
-    // Obstacle 1
-    obstacles[0].x = 2;
-    obstacles[0].y = 1;
-
-    // Obstacle 2
-    obstacles[1].x = 8;
-    obstacles[1].y = 5;
-
-    // Obstacle 3
-    obstacles[2].x = 10;
-    obstacles[2].y = 2;
-
-
     Position food;
+    int obstacleCount = 0;
 
-    generateFood(&map, &snake, &food);
+    generateFood(&map, &snake, &food, obstacles, obstacleCount);
+
+    obstacleCount = 3;
+
+    if (generateObstacles(&map, &snake, &food, obstacles, obstacleCount)==0) {
+
+        printf("Failed to generate obstacles!\n");
+        // Release allocated memory
+        destroyMap(&map, &snake);
+
+        return 1;
+    }
+
+
+
+
 
 
 
@@ -275,11 +313,11 @@ int main() {
     initMap(&map);
     drawSnake(&map, &snake);
     drawFood(&map, &food);
-    drawObstacles(&map, obstacles, 3);
+    drawObstacles(&map, obstacles, obstacleCount);
     
     printMap(&map);
 
-    
+
 
     int gameRunning = 1;
     int foodavailable = 1;
@@ -356,6 +394,13 @@ int main() {
         
         }
 
+        else if (isOnObstacle(obstacles, obstacleCount, snake.body[0].x, snake.body[0].y)) {
+
+            printf("Game Over! You hit an obstacle.\n");
+            gameRunning = 0;
+        
+        }
+
         else if (isSelfCollision(&snake)==1) {
             // Self collision
             printf("Game Over! You hit yourself.\n");
@@ -367,7 +412,7 @@ int main() {
             // Step 1: Check if the snake eats food
             if ((snake.body[0].x ==food.x) &&(snake.body[0].y == food.y)) {
 
-                if (snake.length < map.height* map.width) {
+                if (snake.length < map.height* map.width - obstacleCount) {
 
                     
                     snake.body[snake.length] = oldTail;
@@ -376,7 +421,7 @@ int main() {
                     printf("Food eaten! Length: %d\n",snake.length);
 
                     // After the snake grows
-                    if (generateFood(&map, &snake, &food)==0) {
+                    if (generateFood(&map, &snake, &food, obstacles, obstacleCount)==0) {
 
                         printf("Secret Achievement: [How did we get here?]\n");
                         
@@ -400,6 +445,7 @@ int main() {
                 drawFood(&map, &food);
             
             }
+            drawObstacles(&map, obstacles, obstacleCount);
     
             printMap(&map);
         }
