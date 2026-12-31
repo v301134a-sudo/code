@@ -120,6 +120,18 @@ void drawFood(Map *map, const Position *food) {
 
 }
 
+void drawObstacles(Map *map, const Position *obstacles, int count) {
+
+    for (int i = 0; i < count; i++) {
+
+        int x = obstacles[i].x;
+        int y = obstacles[i].y;
+
+        map->cells[y* map->width + x ]= '#';
+    }
+
+}
+
 int moveSnake(const Map *map, Snake *snake, int dx, int dy) {
 
     int newX = snake->body[0].x+dx;
@@ -237,17 +249,33 @@ int main() {
     snake.body[2].x = 3;
     snake.body[2].y = 3;
 
+
+    Position obstacles[3];
+
+    // Obstacle 1
+    obstacles[0].x = 2;
+    obstacles[0].y = 1;
+
+    // Obstacle 2
+    obstacles[1].x = 8;
+    obstacles[1].y = 5;
+
+    // Obstacle 3
+    obstacles[2].x = 10;
+    obstacles[2].y = 2;
+
+
     Position food;
 
     generateFood(&map, &snake, &food);
 
-    printf("Food position: (%d, %d)\n", food.x, food.y);
 
 
     // Show the initial snake
     initMap(&map);
     drawSnake(&map, &snake);
     drawFood(&map, &food);
+    drawObstacles(&map, obstacles, 3);
     
     printMap(&map);
 
