@@ -167,6 +167,27 @@ int isOnSnake(const Snake *snake, int x, int y) {
     return 0;
 }
 
+int generateFood(const Map *map, const Snake *snake, Position *food) {
+
+    if (snake->length < (map->height*map->width)) {
+    
+        do {
+            food->x = rand() % map->width;
+            food->y = rand() % map->height;
+
+        } while (isOnSnake(snake, food->x, food->y) == 1);
+
+    return 1;
+    }
+
+    else {
+
+    return 0;
+    }
+
+
+}
+
 void destroyMap(Map *map,Snake*snake) {
 
     // Step 1: Free allocated memory
@@ -216,17 +237,9 @@ int main() {
     snake.body[2].x = 3;
     snake.body[2].y = 3;
 
-
-
-
     Position food;
 
-    do {
-
-        food.x = rand() % map.width;
-        food.y = rand() % map.height;
-
-    } while (isOnSnake(&snake, food.x, food.y)== 1);
+    generateFood(&map, &snake, &food);
 
     printf("Food position: (%d, %d)\n", food.x, food.y);
 
@@ -238,14 +251,10 @@ int main() {
     
     printMap(&map);
 
-
-
-
-
-
     
 
     int gameRunning = 1;
+    int foodavailable = 1;
 
     int dx = 1;
     int dy = 0;
@@ -307,10 +316,12 @@ int main() {
         dx = newDx;
         dy = newDy;
 
-        // Step 4: If collision occurs, set gameRunning to 0
-        int result = moveSnake(&map, &snake, dx, dy);
+        //Save the tail before moving
+        Position oldTail = snake.body[snake.length - 1];
 
-        if (result == 0) {
+        // Step 4: If collision occurs, set gameRunning to 0
+        if (moveSnake(&map, &snake, dx, dy) == 0) {
+
             // Wall collision
             printf("Game Over! You hit the wall.\n");
             gameRunning = 0;
@@ -327,15 +338,40 @@ int main() {
         else {
             // Step 1: Check if the snake eats food
             if ((snake.body[0].x ==food.x) &&(snake.body[0].y == food.y)) {
-                printf("Food eaten!\n");
+
+                if (snake.length < map.height* map.width) {
+
+                    
+                    snake.body[snake.length] = oldTail;
+                    snake.length++;
+                    
+                    printf("Food eaten! Length: %d\n",snake.length);
+
+                    // After the snake grows
+                    if (generateFood(&map, &snake, &food)==0) {
+
+                        printf("Secret Achievement: [How did we get here?]\n");
+                        
+                        foodavailable=0;
+                        gameRunning =0;
+                    
+                    }
+                
+                }
+
 
             }
+
+
 
     
             // Step 2: Redraw the map
             initMap(&map);
             drawSnake(&map, &snake);
-            drawFood(&map, &food);
+            if (foodavailable==1) {
+                drawFood(&map, &food);
+            
+            }
     
             printMap(&map);
         }
