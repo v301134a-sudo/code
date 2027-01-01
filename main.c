@@ -198,7 +198,27 @@ int isOnObstacle(const Position *obstacles, int count, int x, int y) {
     return 0;
 }
 
-int generateFood(const Map *map, const Snake *snake, Position *food, const Position *obstacle, int count) {
+int isInitialSafeZone(const Snake *snake, int x, int y) {
+    // 取得蛇頭座標
+    
+    int headX = snake->body[0].x;
+    int headY = snake->body[0].y;
+    
+    // 使用 Manhattan Distance
+    
+    // 位於蛇頭或上下左右一格時回傳 1
+    if ((abs(x - headX) + abs(y - headY)) <= 1) {
+        return 1;
+    
+    }
+
+    // 否則回傳 0
+    else {
+        return 0;
+    }
+}
+
+int generateFood(const Map *map, const Snake *snake, Position *food, const Position *obstacle, int count, int initialGeneration) {
 
     if (snake->length < (map->height*map->width - count)) {
     
@@ -206,14 +226,15 @@ int generateFood(const Map *map, const Snake *snake, Position *food, const Posit
             food->x = rand() % map->width;
             food->y = rand() % map->height;
 
-        } while (isOnSnake(snake, food->x, food->y) == 1 || isOnObstacle(obstacle, count, food->x, food->y));
+        } while (isOnSnake(snake, food->x, food->y) == 1 || isOnObstacle(obstacle, count, food->x, food->y)
+         || (initialGeneration ==1 && isInitialSafeZone(snake, food->x, food->y)==1));
 
-    return 1;
+        return 1;
     }
 
     else {
 
-    return 0;
+        return 0;
     }
 
 
@@ -234,11 +255,27 @@ int generateObstacles(const Map *map, const Snake *snake, const Position *food, 
             obstacles[i].y = rand() % map->height;
 
         } while (isOnObstacle(obstacles, i, obstacles[i].x, obstacles[i].y)== 1 
-        || isOnSnake(snake, obstacles[i].x, obstacles[i].y)==1 || (obstacles[i].x == food->x && obstacles[i].y == food->y));
+        || isOnSnake(snake, obstacles[i].x, obstacles[i].y)==1 || (obstacles[i].x == food->x && obstacles[i].y == food->y)
+         || isInitialSafeZone(snake, obstacles[i].x, obstacles[i].y) ==1);
 
     }
 
     return 1;
+}
+
+int resetGame(Map *map,Snake *snake,Position *food,Position *obstacles,int obstacleCount) {
+    snake->length = 1;
+    snake->body[0].x = map->width /2;
+    snake->body[0].y = map->height /2;
+
+    generateFood(map, snake, food, obstacles, 0, 1);
+
+    generateObstacles(map, snake, food, obstacles, obstacleCount);
+
+    initMap(map);
+    drawSnake(map, snake);
+    drawFood(map, food);
+    drawObstacles(map, obstacles, obstacleCount);
 }
 
 void destroyMap(Map *map,Snake*snake) {
@@ -255,7 +292,6 @@ void destroyMap(Map *map,Snake*snake) {
 
 }
 
-
 int main() {
     Map map;
 
@@ -269,7 +305,7 @@ int main() {
 
     Snake snake;
 
-    snake.length = 3;
+    snake.length = 1;
 
     snake.body = malloc(map.width * map.height * sizeof(Position));
 
@@ -279,23 +315,15 @@ int main() {
         return 1;
     }
 
-    snake.body[0].x = 5;
-    snake.body[0].y = 3;
+    snake.body[0].x = map.width/2;
+    snake.body[0].y = map.height/2;
     
-
-    snake.body[1].x = 4;
-    snake.body[1].y = 3;
-
-
-    snake.body[2].x = 3;
-    snake.body[2].y = 3;
-
 
     Position obstacles[3];
     Position food;
     int obstacleCount = 0;
 
-    generateFood(&map, &snake, &food, obstacles, obstacleCount);
+    generateFood(&map, &snake, &food, obstacles, obstacleCount,1);
 
     obstacleCount = 3;
 
@@ -307,12 +335,6 @@ int main() {
 
         return 1;
     }
-
-
-
-
-
-
 
     // Show the initial snake
     initMap(&map);
@@ -327,8 +349,10 @@ int main() {
     int gameRunning = 1;
     int foodavailable = 1;
 
-    int dx = 1;
+    int dx = 0;
     int dy = 0;
+
+    int gameStarted = 0;
 
     int turnLocked = 0;
 
@@ -371,6 +395,8 @@ int main() {
    
     int isPaused = 0;
 
+    int initialGrowthDone = 0;
+
     while (gameRunning) {
 
         // Step 1: Read direction
@@ -386,7 +412,6 @@ int main() {
 
         // 3. Call select()
         int result = select(STDIN_FILENO+1, &readfds, NULL, NULL, &timeout);
-
 
 
         // Step 2: Convert direction to dx, dy
@@ -439,7 +464,6 @@ int main() {
                     break;
 
                 default:
-                    printf("Invalid direction!\n");
                     break;
 
             }
@@ -454,7 +478,15 @@ int main() {
 
         }
 
-        if (turnLocked ==0) {
+        if (gameStarted ==0 && isPaused==0 && (newDx != 0 || newDy != 0)) {
+            gameStarted = 1;
+
+            clock_gettime(CLOCK_MONOTONIC, &lastMove);
+            
+
+        }
+
+        if (turnLocked ==0 && isPaused==0 && gameStarted == 1) {
             if (!((dx + newDx) == 0 && (dy + newDy)== 0)) {
                 if (!(newDx == dx && newDy == dy)) {
 
@@ -472,7 +504,7 @@ int main() {
         double elapsed =(now.tv_sec - lastMove.tv_sec)+ (now.tv_nsec - lastMove.tv_nsec) / 1000000000.0;
 
 
-        if (elapsed >= 0.5 && isPaused ==0) {
+        if (elapsed >= 0.5 && isPaused ==0 && gameStarted ==1) {
 
             //Save the tail before moving
             Position oldTail = snake.body[snake.length - 1];
@@ -502,6 +534,16 @@ int main() {
             }
         
             else {
+                if (initialGrowthDone == 0) {
+                    // 將 oldTail 加入 snake.body
+                    // snake.length 增加 1
+                    // initialGrowthDone 設成 1
+                    snake.body[snake.length] = oldTail;
+                    snake.length++;
+
+                    initialGrowthDone = 1;
+
+                }
 
                 // Step 1: Check if the snake eats food
             
@@ -516,7 +558,7 @@ int main() {
 
                         // After the snake grows
             
-                        if (generateFood(&map, &snake, &food, obstacles, obstacleCount)==0) {
+                        if (generateFood(&map, &snake, &food, obstacles, obstacleCount, 0)==0) {
 
                             printf("Secret Achievement: [How did we get here?]\n");
                         
