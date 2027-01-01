@@ -376,7 +376,7 @@ int main() {
 
         FD_SET(STDIN_FILENO, &readfds);
 
-        // 2. Set timeout to 0.5 seconds
+        // 2. Set timeout to 0.01 seconds
 
         timeout.tv_sec = 0;
         timeout.tv_usec = 10000;
@@ -445,7 +445,6 @@ int main() {
                     dx = newDx;
                     dy = newDy;
                     turnLocked = 1;
-                
                 }
             
             }
@@ -524,8 +523,14 @@ int main() {
                 }
 
                 drawObstacles(&map, obstacles, obstacleCount);
-    
+
+                printf("\033[H\033[2J");
+
                 printMap(&map);
+                turnLocked = 0;
+                
+                fflush(stdout);
+                
             }
         
             lastMove = now;
