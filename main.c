@@ -329,6 +329,7 @@ int main() {
     int dx = 1;
     int dy = 0;
 
+    int turnLocked = 0;
 
 
     struct termios original;
@@ -437,12 +438,18 @@ int main() {
 
         }
 
+        if (turnLocked ==0) {
+            if (!((dx + newDx) == 0 && (dy + newDy)== 0)) {
+                if (!(newDx == dx && newDy == dy)) {
+
+                    dx = newDx;
+                    dy = newDy;
+                    turnLocked = 1;
                 
-       if (!((dx + newDx) == 0 && (dy + newDy)== 0)) {
-
-            dx = newDx;
-            dy = newDy;
-
+                }
+            
+            }
+        
         }
 
         clock_gettime(CLOCK_MONOTONIC, &now);
