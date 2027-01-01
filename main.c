@@ -1,3 +1,4 @@
+#include <bits/time.h>
 #include <linux/limits.h>
 #include <stdlib.h>
 #include <time.h>
@@ -368,6 +369,8 @@ int main() {
 
     clock_gettime(CLOCK_MONOTONIC, &lastMove);
    
+    int isPaused = 0;
+
     while (gameRunning) {
 
         // Step 1: Read direction
@@ -401,6 +404,16 @@ int main() {
                 break;
             }
 
+            else if (direction == 'p') {
+                isPaused = !(isPaused);
+
+                if (isPaused == 0) {
+                    clock_gettime(CLOCK_MONOTONIC, &lastMove);
+                
+                }
+            
+            }
+
             switch (direction) {
                 case 'w':
                     newDx = 0;
@@ -420,6 +433,9 @@ int main() {
                 case 'd':
                     newDx =1;
                     newDy = 0;
+                    break;
+                
+                case 'p':
                     break;
 
                 default:
@@ -456,8 +472,7 @@ int main() {
         double elapsed =(now.tv_sec - lastMove.tv_sec)+ (now.tv_nsec - lastMove.tv_nsec) / 1000000000.0;
 
 
-        if (elapsed >= 0.5) {
-
+        if (elapsed >= 0.5 && isPaused ==0) {
 
             //Save the tail before moving
             Position oldTail = snake.body[snake.length - 1];
