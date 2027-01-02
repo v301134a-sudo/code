@@ -399,6 +399,17 @@ int main() {
 
     int programRunning = 1;
 
+    // speed booster
+    double moveInterval = 0.5;
+    int speedBoostActive = 0;
+
+    struct timespec speedBoostStart;
+    struct timespec pauseStart;
+
+    struct timespec resumeTime;
+
+
+
     while (programRunning == 1) {
 
         if (resetGame(&map, &snake, &food, obstacles, obstacleCount) == 0) {
@@ -420,11 +431,10 @@ int main() {
         initialGrowthDone=0;
         isPaused=0;
         foodavailable=1;
+        moveInterval = 0.5;
+        speedBoostActive = 0;
 
-        // speed booster
-        double moveInterval = 0.5;
-        int speedBoostActive = 0;
-        struct timespec speedBoostStart;
+
 
         while (gameRunning) {
 
@@ -462,9 +472,35 @@ int main() {
                 else if (direction == 'p') {
                     isPaused = !(isPaused);
 
-                    if (isPaused == 0) {
-                        clock_gettime(CLOCK_MONOTONIC, &lastMove);
+                    if (isPaused == 1) {
+                        
+                        clock_gettime(CLOCK_MONOTONIC, &pauseStart);
                 
+                    }
+                    else {
+                        clock_gettime(CLOCK_MONOTONIC, &lastMove);
+                        clock_gettime(CLOCK_MONOTONIC, &resumeTime);
+
+                        if (speedBoostActive == 1) {
+
+                            speedBoostStart.tv_sec += resumeTime.tv_sec - pauseStart.tv_sec;
+
+                            speedBoostStart.tv_nsec += resumeTime.tv_nsec - pauseStart.tv_nsec;
+
+                            // TODO：處理 tv_nsec >= 1000000000 的進位
+                            if (speedBoostStart.tv_nsec >=1000000000) {
+                                speedBoostStart.tv_nsec -=1000000000;
+                                speedBoostStart.tv_sec +=1;
+
+                            }
+
+                            // TODO：處理 tv_nsec < 0 的借位
+                            if (speedBoostStart.tv_nsec<0) {
+                                speedBoostStart.tv_sec -=1;
+                                speedBoostStart.tv_nsec +=1000000000;
+                            
+                            }
+                        }
                     }
             
                 }
@@ -491,6 +527,19 @@ int main() {
                     break;
                 
                     case 'p':
+                    break;
+
+                    case 'b':
+                    if (gameStarted ==1 && isPaused ==0) {
+
+                        // 在這裡啟動 Speed Booster
+                        speedBoostActive=1;
+                        moveInterval=0.25;
+                        clock_gettime(CLOCK_MONOTONIC, &speedBoostStart);
+                    
+                    }
+
+
                     break;
 
                     default:
@@ -532,7 +581,15 @@ int main() {
             clock_gettime(CLOCK_MONOTONIC, &now);
 
             double elapsed =(now.tv_sec - lastMove.tv_sec)+ (now.tv_nsec - lastMove.tv_nsec) / 1000000000.0;
+            if (speedBoostActive == 1 && isPaused== 0) {
 
+                double boostElapsed = (now.tv_sec - speedBoostStart.tv_sec )+(now.tv_nsec - speedBoostStart.tv_nsec) / 1000000000.0;
+
+                if (boostElapsed >= 5.0) {
+                    moveInterval = 0.5;
+                    speedBoostActive = 0;
+                }
+            }
 
             if (elapsed >= moveInterval && isPaused ==0 && gameStarted ==1) {
 
@@ -634,7 +691,7 @@ int main() {
         int wanted;
 
         do {
-            printf("Press [r] to retry or [q] to quit: ");
+            printf("Press [r] to retry or [q] to quit: \n");
             fflush(stdout);
 
             wanted = getchar();
