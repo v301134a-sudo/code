@@ -172,12 +172,12 @@ int isSelfCollision(const Snake *snake) {
     return 0;
 }
 
-int isOnSnake(const Snake *snake, int x, int y) {
+int isOnObstacle(const Position *obstacles, int count, int x, int y) {
 
-    for (int i = 0; i < snake->length; i++) {
+    for (int i = 0; i < count; i++) {
 
-        if ((x == snake->body[i].x) && (y== snake->body[i].y)) {
-            
+        if ((x == obstacles[i].x) && (y == obstacles[i].y)) {
+
             return 1;
         }
     }
@@ -185,12 +185,39 @@ int isOnSnake(const Snake *snake, int x, int y) {
     return 0;
 }
 
-int isOnObstacle(const Position *obstacles, int count, int x, int y) {
+int isFoodSurrounded(const Map *map, const Position *obstacles, int obstacleCount, int x, int y) {
 
-    for (int i = 0; i < count; i++) {
+    int blocked = 0;
 
-        if ((x == obstacles[i].x) && (y == obstacles[i].y)) {
+    // 上方
+    if (y == 0 ||isOnObstacle(obstacles, obstacleCount, x, y-1) == 1) {
+        blocked++;
+    }
 
+    // 下方：你自己完成
+    if (y == map->height-1 ||isOnObstacle(obstacles, obstacleCount, x, y+1) == 1) {
+        blocked++;
+    }
+
+    // 左方：你自己完成
+    if (x == 0 ||isOnObstacle(obstacles, obstacleCount, x-1, y) == 1) {
+        blocked++;
+    }
+
+    // 右方：你自己完成
+    if (x == map->width-1 ||isOnObstacle(obstacles, obstacleCount, x+1, y) == 1) {
+        blocked++;
+    }
+
+    return blocked > 2;
+}
+
+int isOnSnake(const Snake *snake, int x, int y) {
+
+    for (int i = 0; i < snake->length; i++) {
+
+        if ((x == snake->body[i].x) && (y== snake->body[i].y)) {
+            
             return 1;
         }
     }
@@ -227,7 +254,8 @@ int generateFood(const Map *map, const Snake *snake, Position *food, const Posit
             food->y = rand() % map->height;
 
         } while (isOnSnake(snake, food->x, food->y) == 1 || isOnObstacle(obstacle, count, food->x, food->y)
-         || (initialGeneration ==1 && isInitialSafeZone(snake, food->x, food->y)==1));
+         || (initialGeneration ==1 && isInitialSafeZone(snake, food->x, food->y)==1) 
+         || isFoodSurrounded(map, obstacle, count, food->x, food->y) ==1);
 
         return 1;
     }
@@ -237,10 +265,9 @@ int generateFood(const Map *map, const Snake *snake, Position *food, const Posit
         return 0;
     }
 
-
 }
 
-int generateObstacles(const Map *map, const Snake *snake, const Position *food, Position *obstacles, int count) {
+int generateObstacles(const Map *map, const Snake *snake, const Position *food, Position *obstacles, int count,int foodExists) {
 
     if (count > (map->height* map->width - snake->length -1)) {
 
@@ -255,8 +282,9 @@ int generateObstacles(const Map *map, const Snake *snake, const Position *food, 
             obstacles[i].y = rand() % map->height;
 
         } while (isOnObstacle(obstacles, i, obstacles[i].x, obstacles[i].y)== 1 
-        || isOnSnake(snake, obstacles[i].x, obstacles[i].y)==1 || (obstacles[i].x == food->x && obstacles[i].y == food->y)
-         || isInitialSafeZone(snake, obstacles[i].x, obstacles[i].y) ==1);
+        || isOnSnake(snake, obstacles[i].x, obstacles[i].y)==1 
+        || (foodExists ==1 && obstacles[i].x == food->x && obstacles[i].y == food->y)
+        || isInitialSafeZone(snake, obstacles[i].x, obstacles[i].y) ==1);
 
     }
 
@@ -269,8 +297,12 @@ int resetGame(Map *map, Snake *snake, Position *food,Position *obstacles, int ob
     snake->body[0].x = map->width / 2;
     snake->body[0].y = map->height / 2;
 
-    if ((generateFood(map, snake, food, obstacles, 0, 1) == 0)
-    ||(generateObstacles(map, snake, food, obstacles, obstacleCount) == 0)) {
+    if ((generateObstacles(map, snake, food, obstacles, obstacleCount,0)== 0)) {
+        
+        return 0;
+    }
+
+    if (generateFood(map, snake, food, obstacles, obstacleCount, 1)== 0) {
         
         return 0;
     }
@@ -399,6 +431,8 @@ int main() {
 
     int programRunning = 1;
 
+    int extraLives = 0;
+
     // speed booster
     double moveInterval = 0.5;
     int speedBoostActive = 0;
@@ -433,6 +467,7 @@ int main() {
         foodavailable=1;
         moveInterval = 0.5;
         speedBoostActive = 0;
+        extraLives = 0;
 
 
 
@@ -667,6 +702,11 @@ int main() {
 
                                 case 3:
                                     // 預留 Extra Life
+                                    if (extraLives < 3) {
+
+                                        extraLives++;
+                                    
+                                    }
                                     break;
                             }
 
@@ -699,6 +739,7 @@ int main() {
                     printf("\033[H\033[2J");
 
                     printMap(&map);
+                    printf("Extra lives: %d\n",extraLives);
                     if (speedBoostActive ==1 ) {
                         printf("Speed Boost ACTIVE\n");
                     
