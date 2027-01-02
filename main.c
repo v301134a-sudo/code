@@ -247,23 +247,53 @@ int isInitialSafeZone(const Snake *snake, int x, int y) {
 
 int generateFood(const Map *map, const Snake *snake, Position *food, const Position *obstacle, int count, int initialGeneration) {
 
-    if (snake->length < (map->height*map->width - count)) {
+    int validCount = 0;
+
+    for (int y = 0; y < map->height; y++) {
+        for (int x = 0; x < map->width; x++) {
+            // 如果 (x, y) 是合法食物位置
+            // validCount++;
+            if (isOnSnake(snake, x, y) == 0 && isOnObstacle(obstacle, count, x, y) == 0 
+            && (isInitialSafeZone(snake, x, y)==0 || initialGeneration ==0) 
+            && isFoodSurrounded(map, obstacle, count, x, y)==0) {
+                validCount++;
+            
+            }
+        }
+    }
+
+    if (validCount ==0) {
+        return 0;
     
-        do {
-            food->x = rand() % map->width;
-            food->y = rand() % map->height;
-
-        } while (isOnSnake(snake, food->x, food->y) == 1 || isOnObstacle(obstacle, count, food->x, food->y)
-         || (initialGeneration ==1 && isInitialSafeZone(snake, food->x, food->y)==1) 
-         || isFoodSurrounded(map, obstacle, count, food->x, food->y) ==1);
-
-        return 1;
     }
 
     else {
+        int chosen = rand() % validCount;
+        int current = 0;
 
-        return 0;
+        for (int y=0; y<map->height; y++) {
+            for (int x=0; x< map->width; x++) {
+                if (isOnSnake(snake, x, y) == 0 && isOnObstacle(obstacle, count, x, y) == 0 
+                && (isInitialSafeZone(snake, x, y)==0 || initialGeneration ==0) 
+                && isFoodSurrounded(map, obstacle, count, x, y)==0) {
+                    
+                    if (current == chosen) {
+                        food->x =x;
+                        food->y =y;
+                    
+                        return 1;
+                    }
+                    current++;
+            
+                }
+
+            }
+        
+        }
+
     }
+
+    return 0;
 
 }
 
