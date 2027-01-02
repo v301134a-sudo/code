@@ -263,19 +263,25 @@ int generateObstacles(const Map *map, const Snake *snake, const Position *food, 
     return 1;
 }
 
-int resetGame(Map *map,Snake *snake,Position *food,Position *obstacles,int obstacleCount) {
+int resetGame(Map *map, Snake *snake, Position *food,Position *obstacles, int obstacleCount) {
+
     snake->length = 1;
-    snake->body[0].x = map->width /2;
-    snake->body[0].y = map->height /2;
+    snake->body[0].x = map->width / 2;
+    snake->body[0].y = map->height / 2;
 
-    generateFood(map, snake, food, obstacles, 0, 1);
+    if ((generateFood(map, snake, food, obstacles, 0, 1) == 0)
+    ||(generateObstacles(map, snake, food, obstacles, obstacleCount) == 0)) {
+        
+        return 0;
+    }
 
-    generateObstacles(map, snake, food, obstacles, obstacleCount);
 
     initMap(map);
     drawSnake(map, snake);
     drawFood(map, food);
     drawObstacles(map, obstacles, obstacleCount);
+
+    return 1;
 }
 
 void destroyMap(Map *map,Snake*snake) {
@@ -295,8 +301,24 @@ void destroyMap(Map *map,Snake*snake) {
 int main() {
     Map map;
 
+    int height;
+    int width;
 
-    if (createMap(&map, 12, 8) == 0) {
+    printf("Enter width and height: \n");
+
+    if (scanf("%d%d",&width,&height)!= 2) {
+        printf("Please enter the number!\n");
+        return 1;
+    
+    }
+
+    if (height <5 || width <5 || height>30 || width >30) {
+        printf("Width and height must be between 5 and 30!\n");
+        return 1;
+    
+    }
+
+    if (createMap(&map, width, height) == 0) {
         printf("Memory allocation failed!\n");
         return 1;
     }
@@ -315,36 +337,14 @@ int main() {
         return 1;
     }
 
+
     snake.body[0].x = map.width/2;
     snake.body[0].y = map.height/2;
     
 
     Position obstacles[3];
     Position food;
-    int obstacleCount = 0;
-
-    generateFood(&map, &snake, &food, obstacles, obstacleCount,1);
-
-    obstacleCount = 3;
-
-    if (generateObstacles(&map, &snake, &food, obstacles, obstacleCount)==0) {
-
-        printf("Failed to generate obstacles!\n");
-        // Release allocated memory
-        destroyMap(&map, &snake);
-
-        return 1;
-    }
-
-    // Show the initial snake
-    initMap(&map);
-    drawSnake(&map, &snake);
-    drawFood(&map, &food);
-    drawObstacles(&map, obstacles, obstacleCount);
-    
-    printMap(&map);
-
-
+    int obstacleCount = 3;
 
     int gameRunning = 1;
     int foodavailable = 1;
@@ -397,205 +397,257 @@ int main() {
 
     int initialGrowthDone = 0;
 
-    while (gameRunning) {
+    int programRunning = 1;
 
-        // Step 1: Read direction
-        // 1. Reset fd_set
-        FD_ZERO(&readfds);    
+    while (programRunning == 1) {
 
-        FD_SET(STDIN_FILENO, &readfds);
+        if (resetGame(&map, &snake, &food, obstacles, obstacleCount) == 0) {
+    
+            printf("Failed to reset game!\n");
+            programRunning = 0;
+            break;
+        }
 
-        // 2. Set timeout to 0.01 seconds
+        printf("\033[H\033[2J");
+        printMap(&map);
+        fflush(stdout);
 
-        timeout.tv_sec = 0;
-        timeout.tv_usec = 10000;
+        gameRunning = 1;
+        dx=0;
+        dy=0;
+        gameStarted=0;
+        turnLocked=0;
+        initialGrowthDone=0;
+        isPaused=0;
+        foodavailable=1;
 
-        // 3. Call select()
-        int result = select(STDIN_FILENO+1, &readfds, NULL, NULL, &timeout);
+        // speed booster
+        double moveInterval = 0.5;
+        int speedBoostActive = 0;
+        struct timespec speedBoostStart;
+
+        while (gameRunning) {
+
+            // Step 1: Read direction
+            // 1. Reset fd_set
+            FD_ZERO(&readfds);    
+
+            FD_SET(STDIN_FILENO, &readfds);
+
+            // 2. Set timeout to 0.01 seconds
+
+            timeout.tv_sec = 0;
+            timeout.tv_usec = 10000;
+
+            // 3. Call select()
+            int result = select(STDIN_FILENO+1, &readfds, NULL, NULL, &timeout);
 
 
-        // Step 2: Convert direction to dx, dy
-        int newDx = dx;
-        int newDy = dy;
+            // Step 2: Convert direction to dx, dy
+            int newDx = dx;
+            int newDy = dy;
 
 
-        // Step 3: Move the snake
-        if (result > 0) {
+            // Step 3: Move the snake
+            if (result > 0) {
 
-            int direction = getchar();
+                int direction = getchar();
 
-            if (direction == 'q' || direction == EOF) {
-                
-                break;
-            }
-
-            else if (direction == 'p') {
-                isPaused = !(isPaused);
-
-                if (isPaused == 0) {
-                    clock_gettime(CLOCK_MONOTONIC, &lastMove);
-                
+                if (direction == 'q' || direction == EOF) {
+                    
+                    programRunning =0;
+                    break;
                 }
-            
-            }
 
-            switch (direction) {
-                case 'w':
+                else if (direction == 'p') {
+                    isPaused = !(isPaused);
+
+                    if (isPaused == 0) {
+                        clock_gettime(CLOCK_MONOTONIC, &lastMove);
+                
+                    }
+            
+                }
+
+                switch (direction) {
+                    case 'w':
                     newDx = 0;
                     newDy = -1;
                     break;
 
-               case 's':
+                    case 's':
                     newDx = 0;
                     newDy = 1;
                     break;
 
-                case 'a':
+                    case 'a':
                     newDx =-1;
                     newDy =0;
                     break;
 
-                case 'd':
+                    case 'd':
                     newDx =1;
                     newDy = 0;
                     break;
                 
-                case 'p':
+                    case 'p':
                     break;
 
-                default:
+                    default:
                     break;
-
-            }
-
-        }
-
-        else if (result < 0) {
-
-            perror("select");
-
-            break;
-
-        }
-
-        if (gameStarted ==0 && isPaused==0 && (newDx != 0 || newDy != 0)) {
-            gameStarted = 1;
-
-            clock_gettime(CLOCK_MONOTONIC, &lastMove);
-            
-
-        }
-
-        if (turnLocked ==0 && isPaused==0 && gameStarted == 1) {
-            if (!((dx + newDx) == 0 && (dy + newDy)== 0)) {
-                if (!(newDx == dx && newDy == dy)) {
-
-                    dx = newDx;
-                    dy = newDy;
-                    turnLocked = 1;
-                }
-            
-            }
-        
-        }
-
-        clock_gettime(CLOCK_MONOTONIC, &now);
-
-        double elapsed =(now.tv_sec - lastMove.tv_sec)+ (now.tv_nsec - lastMove.tv_nsec) / 1000000000.0;
-
-
-        if (elapsed >= 0.5 && isPaused ==0 && gameStarted ==1) {
-
-            //Save the tail before moving
-            Position oldTail = snake.body[snake.length - 1];
-
-
-            // Step 4: If collision occurs, set gameRunning to 0
-            if (moveSnake(&map, &snake, dx, dy) == 0) {
-
-                // Wall collision
-                printf("Game Over! You hit the wall.\n");
-                gameRunning = 0;
-        
-            }
-
-            else if (isOnObstacle(obstacles, obstacleCount, snake.body[0].x, snake.body[0].y)) {
-
-                printf("Game Over! You hit an obstacle.\n");
-                gameRunning = 0;
-        
-            }
-
-            else if (isSelfCollision(&snake)==1) {
-                // Self collision
-                printf("Game Over! You hit yourself.\n");
-                gameRunning = 0;
-            
-            }
-        
-            else {
-                if (initialGrowthDone == 0) {
-                    // 將 oldTail 加入 snake.body
-                    // snake.length 增加 1
-                    // initialGrowthDone 設成 1
-                    snake.body[snake.length] = oldTail;
-                    snake.length++;
-
-                    initialGrowthDone = 1;
 
                 }
 
-                // Step 1: Check if the snake eats food
+            }
+
+            else if (result < 0) {
+
+                perror("select");
+                programRunning = 0;
+                break;
+
+            }
+
+            if (gameStarted ==0 && isPaused==0 && (newDx != 0 || newDy != 0)) {
+                gameStarted = 1;
+
+                clock_gettime(CLOCK_MONOTONIC, &lastMove);
             
-                if ((snake.body[0].x ==food.x) &&(snake.body[0].y == food.y)) {
 
-                    if (snake.length < map.height* map.width - obstacleCount) {
+            }
 
+            if (turnLocked ==0 && isPaused==0 && gameStarted == 1) {
+                if (!((dx + newDx) == 0 && (dy + newDy)== 0)) {
+                    if (!(newDx == dx && newDy == dy)) {
+
+                        dx = newDx;
+                        dy = newDy;
+                        turnLocked = 1;
+                    }
+            
+                }
+        
+            }
+
+            clock_gettime(CLOCK_MONOTONIC, &now);
+
+            double elapsed =(now.tv_sec - lastMove.tv_sec)+ (now.tv_nsec - lastMove.tv_nsec) / 1000000000.0;
+
+
+            if (elapsed >= moveInterval && isPaused ==0 && gameStarted ==1) {
+
+                //Save the tail before moving
+                Position oldTail = snake.body[snake.length - 1];
+
+
+                // Step 4: If collision occurs, set gameRunning to 0
+                if (moveSnake(&map, &snake, dx, dy) == 0) {
+
+                    // Wall collision
+                    printf("Game Over! You hit the wall.\n");
+                    gameRunning = 0;
+        
+                }
+
+                else if (isOnObstacle(obstacles, obstacleCount, snake.body[0].x, snake.body[0].y)) {
+
+                    printf("Game Over! You hit an obstacle.\n");
+                    gameRunning = 0;
+        
+                }
+
+                else if (isSelfCollision(&snake)==1) {
+                    // Self collision
+                    printf("Game Over! You hit yourself.\n");
+                    gameRunning = 0;
+            
+                }
+        
+                else {
+                    if (initialGrowthDone == 0) {
+                        // 將 oldTail 加入 snake.body
+                        // snake.length 增加 1
+                        // initialGrowthDone 設成 1
                         snake.body[snake.length] = oldTail;
                         snake.length++;
-                    
-                        printf("Food eaten! Length: %d\n",snake.length);
 
-                        // After the snake grows
-            
-                        if (generateFood(&map, &snake, &food, obstacles, obstacleCount, 0)==0) {
+                        initialGrowthDone = 1;
 
-                            printf("Secret Achievement: [How did we get here?]\n");
-                        
-                            foodavailable=0;
-                            gameRunning =0;
-                    
-                        }
-                
                     }
 
-                }
-    
-                // Step 2: Redraw the map
-                initMap(&map);
-                drawSnake(&map, &snake);
-                if (foodavailable==1) {
-                    drawFood(&map, &food);
+                    // Step 1: Check if the snake eats food
             
+                    if ((snake.body[0].x ==food.x) &&(snake.body[0].y == food.y)) {
+
+                        if (snake.length < map.height* map.width - obstacleCount) {
+
+                            snake.body[snake.length] = oldTail;
+                            snake.length++;
+                    
+                            printf("Food eaten! Length: %d\n",snake.length);
+
+                            // After the snake grows
+            
+                            if (generateFood(&map, &snake, &food, obstacles, obstacleCount, 0)==0) {
+
+                                printf("Secret Achievement: [How did we get here?]\n");
+                        
+                                foodavailable=0;
+                                gameRunning =0;
+                    
+                            }
+                
+                        }
+
+                    }
+    
+                    // Step 2: Redraw the map
+                    initMap(&map);
+                    drawSnake(&map, &snake);
+                    if (foodavailable==1) {
+                        drawFood(&map, &food);
+            
+                    }
+
+                    drawObstacles(&map, obstacles, obstacleCount);
+
+                    printf("\033[H\033[2J");
+
+                    printMap(&map);
+                    turnLocked = 0;
+                
+                    fflush(stdout);
+                
                 }
-
-                drawObstacles(&map, obstacles, obstacleCount);
-
-                printf("\033[H\033[2J");
-
-                printMap(&map);
-                turnLocked = 0;
-                
-                fflush(stdout);
-                
-            }
         
-            lastMove = now;
+                lastMove = now;
+
+            }
+
 
         }
 
+        if (programRunning == 0) {
+            break;
+        }
 
+        int wanted;
+
+        do {
+            printf("Press [r] to retry or [q] to quit: ");
+            fflush(stdout);
+
+            wanted = getchar();
+            
+            if (wanted == 'q' || wanted == EOF) {
+            
+                programRunning = 0;
+            }
+
+        } while (wanted != 'r' && wanted != 'q' && wanted != EOF);
+    
     }
+
 
     if (tcsetattr(STDIN_FILENO, TCSANOW, &original) == -1) {
         perror("tcsetattr restore");
