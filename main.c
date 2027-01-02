@@ -648,15 +648,21 @@ int main() {
                                     // 在這裡啟動 Speed Booster
                                     speedBoostActive=1;
                                     moveInterval=0.25;
-                                    clock_gettime(CLOCK_MONOTONIC, &speedBoostStart);
-                                    printf("Speed Booster activated!\n");
-                                    
-                                    
+                                    clock_gettime(CLOCK_MONOTONIC, &speedBoostStart);                                    
 
                                     break;
 
                                 case 2:
                                     // 預留 Size Reducer
+                                    if (snake.length >= 4) {
+                                        snake.length -=2;
+                                    
+                                    }
+                                    else if (snake.length == 3) {
+                                        snake.length=2;
+                                    
+                                    }
+
                                     break;
 
                                 case 3:
