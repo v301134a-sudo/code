@@ -225,6 +225,38 @@ int isOnSnake(const Snake *snake, int x, int y) {
     return 0;
 }
 
+int willHitSelf(const Snake *snake, int nextX, int nextY) {
+
+    for (int i = 1; i < snake->length - 1; i++) {
+
+        // 如果下一格與第 i 節蛇身重疊
+        // return 1;
+        if (nextX == snake->body[i].x && nextY ==snake->body[i].y) {
+            return 1;
+        
+        }
+    }
+
+    return 0;
+}
+
+void useExtraLife(int *extraLives, int *gameStarted, int *dx, int *dy, int *turnLocked) {
+
+    // 消耗一條生命
+    *extraLives=*extraLives -1;
+
+    // 停止遊戲自動移動
+    *gameStarted=0;
+
+    // 清除移動方向
+    *dx =0;
+    *dy =0;
+
+    // 解除方向鎖定
+    *turnLocked =0;
+
+}
+
 int isInitialSafeZone(const Snake *snake, int x, int y) {
     // 取得蛇頭座標
     
@@ -654,31 +686,70 @@ int main() {
                 //Save the tail before moving
                 Position oldTail = snake.body[snake.length - 1];
 
+                int nextX = snake.body[0].x + dx;
+                int nextY = snake.body[0].y + dy;
+
+                if (isInsideMap(&map, nextX, nextY)==0) {
+
+                    if (extraLives >0) {
+
+                        useExtraLife(&extraLives, &gameStarted, &dx, &dy, &turnLocked);
+
+                        printf("Oops! Cherish life.\n");
+                    
+                    }
+
+                    else {
+                        printf("Game Over! You hit the wall.\n");
+                        gameRunning =0;
+                    }
+                
+                }
+
 
                 // Step 4: If collision occurs, set gameRunning to 0
-                if (moveSnake(&map, &snake, dx, dy) == 0) {
 
-                    // Wall collision
-                    printf("Game Over! You hit the wall.\n");
-                    gameRunning = 0;
-        
+
+                else if (isOnObstacle(obstacles, obstacleCount, nextX, nextY)==1) {
+
+                    if (extraLives >0) {
+
+                        useExtraLife(&extraLives, &gameStarted, &dx, &dy, &turnLocked);
+
+                        printf("Oops! Cherish life.\n");
+                    
+                    }
+
+                    else {
+
+                        printf("Game Over! You hit the obstacle.\n");
+                        gameRunning =0;
+                    }        
                 }
 
-                else if (isOnObstacle(obstacles, obstacleCount, snake.body[0].x, snake.body[0].y)) {
+                else if (willHitSelf(&snake, nextX, nextY) == 1) {
 
-                    printf("Game Over! You hit an obstacle.\n");
-                    gameRunning = 0;
-        
-                }
+                    if (extraLives >0) {
 
-                else if (isSelfCollision(&snake)==1) {
-                    // Self collision
-                    printf("Game Over! You hit yourself.\n");
-                    gameRunning = 0;
+                        useExtraLife(&extraLives, &gameStarted, &dx, &dy, &turnLocked);
+
+                        printf("Oops! Cherish life.\n");
+                    
+                    }
+
+                    else {
+
+                        // Self collision
+                        printf("Game Over! You hit yourself.\n");
+                        gameRunning = 0;
+                    }
             
                 }
         
                 else {
+
+                    moveSnake(&map, &snake, dx, dy);
+
                     if (initialGrowthDone == 0) {
                         // 將 oldTail 加入 snake.body
                         // snake.length 增加 1
