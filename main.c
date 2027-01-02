@@ -525,22 +525,15 @@ int main() {
                     newDx =1;
                     newDy = 0;
                     break;
+
+                    case 'b':
+
+                    break;
                 
                     case 'p':
                     break;
 
-                    case 'b':
-                    if (gameStarted ==1 && isPaused ==0) {
-
-                        // 在這裡啟動 Speed Booster
-                        speedBoostActive=1;
-                        moveInterval=0.25;
-                        clock_gettime(CLOCK_MONOTONIC, &speedBoostStart);
                     
-                    }
-
-
-                    break;
 
                     default:
                     break;
@@ -643,9 +636,38 @@ int main() {
                     
                             printf("Food eaten! Length: %d\n",snake.length);
 
+                            int boosterType = rand() % 4;
+
+                            switch (boosterType) {
+                                case 0:
+                                    // 沒有 Booster
+                                    break;
+
+                                case 1:
+                                    
+                                    // 在這裡啟動 Speed Booster
+                                    speedBoostActive=1;
+                                    moveInterval=0.25;
+                                    clock_gettime(CLOCK_MONOTONIC, &speedBoostStart);
+                                    printf("Speed Booster activated!\n");
+                                    
+                                    
+
+                                    break;
+
+                                case 2:
+                                    // 預留 Size Reducer
+                                    break;
+
+                                case 3:
+                                    // 預留 Extra Life
+                                    break;
+                            }
+
                             // After the snake grows
             
-                            if (generateFood(&map, &snake, &food, obstacles, obstacleCount, 0)==0) {
+                            if (generateFood(&map, &snake, &food, 
+                                obstacles, obstacleCount, 0)==0) {
 
                                 printf("Secret Achievement: [How did we get here?]\n");
                         
@@ -671,6 +693,13 @@ int main() {
                     printf("\033[H\033[2J");
 
                     printMap(&map);
+                    if (speedBoostActive ==1 ) {
+                        printf("Speed Boost ACTIVE\n");
+                    
+                    }
+                    else {
+                        printf("Normal Speed\n");
+                    }
                     turnLocked = 0;
                 
                     fflush(stdout);
